@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>食品配方生成器 · 研发参考配方设计工具</title>
+<style>
+/* SECTION: base */
+:root{
+  --bg:#f4f7f5; --card:#ffffff; --ink:#182823; --muted:#5b6f67;
+  --teal:#0e7c66; --teal-d:#0a5a4a; --teal-l:#e3f2ee;
+  --amber:#b45309; --amber-l:#fef3c7; --red:#b91c1c; --red-l:#fee2e2;
+  --green:#15803d; --green-l:#dcfce7; --line:#dde7e2; --mono:ui-monospace,"SF Mono",Consolas,"Courier New",monospace;
+}
+*,*::before,*::after{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
+  font-size:16px; line-height:1.6;
+}
+.wrap{max-width:1200px;margin:0 auto;padding:20px 16px 48px;}
+h1,h2,h3{line-height:1.3;margin:0;}
+a{color:var(--teal-d);}
+button{font-family:inherit;}
+/* SECTION: header */
+.site-head{
+  background:linear-gradient(135deg,var(--teal-d),var(--teal));
+  color:#fff;border-radius:16px;padding:26px 24px;margin-bottom:20px;
+}
+.site-head h1{font-size:clamp(22px,3.4vw,30px);letter-spacing:.5px;}
+.site-head p{margin:8px 0 0;opacity:.92;font-size:14px;}
+.head-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;}
+.head-tags span{
+  background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);
+  border-radius:999px;padding:3px 12px;font-size:12.5px;
+}
+/* SECTION: layout */
+.main-grid{display:grid;grid-template-columns:340px minmax(0,1fr);gap:20px;align-items:start;}
+@media (max-width:920px){.main-grid{grid-template-columns:minmax(0,1fr);}}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:20px;box-shadow:0 1px 3px rgba(24,40,35,.05);min-width:0;
+}
+.card + .card{margin-top:20px;}
+.card h2{font-size:17px;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+.card h2::before{content:"";width:4px;height:16px;background:var(--teal);border-radius:2px;flex:none;}
+.hint{font-size:13px;color:var(--muted);}
+/* SECTION: form */
+.field{margin-bottom:16px;}
+.field label{display:block;font-size:13.5px;font-weight:600;color:var(--muted);margin-bottom:6px;}
+select,input[type="number"],input[type="text"]{
+  width:100%;min-height:44px;padding:9px 12px;font-size:16px;
+  border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);
+}
+select:focus,input:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--teal);}
+.feature-list{display:flex;flex-direction:column;gap:8px;}
+.feature-item{
+  display:flex;align-items:flex-start;gap:10px;padding:10px 12px;
+  border:1px solid var(--line);border-radius:10px;cursor:pointer;background:#fbfdfc;
+  min-height:44px;
+}
+.feature-item:hover{border-color:var(--teal);}
+.feature-item input{width:18px;height:18px;margin-top:3px;accent-color:var(--teal);flex:none;}
+.feature-item .f-name{font-size:14.5px;font-weight:600;}
+.feature-item .f-desc{font-size:12.5px;color:var(--muted);display:block;}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:44px;padding:10px 18px;border-radius:10px;border:1px solid transparent;
+  font-size:15px;font-weight:600;cursor:pointer;transition:background .15s;
+}
+.btn-primary{background:var(--teal);color:#fff;width:100%;}
+.btn-primary:hover{background:var(--teal-d);}
+.btn-ghost{background:#fff;border-color:var(--line);color:var(--ink);}
+.btn-ghost:hover{border-color:var(--teal);color:var(--teal-d);}
+.btn-sm{min-height:36px;padding:6px 12px;font-size:13.5px;border-radius:8px;}
+.btn-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;}
+/* SECTION: result */
+.result-head{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;justify-content:space-between;margin-bottom:6px;}
+.result-head h2{margin-bottom:0;}
+.badge{
+  display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:2px 10px;
+  background:var(--teal-l);color:var(--teal-d);border:1px solid #bfe0d7;
+}
+.badge.warn{background:var(--amber-l);color:var(--amber);border-color:#fde68a;}
+.table-scroll{overflow-x:auto;margin-top:12px;border:1px solid var(--line);border-radius:10px;}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:14px;}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;}
+th{background:#f0f6f3;font-size:12.5px;color:var(--muted);white-space:nowrap;font-weight:600;}
+tbody tr:last-child td{border-bottom:none;}
+td input{min-height:36px;padding:5px 8px;font-size:14px;border-radius:7px;}
+td .pct-input{width:90px;font-family:var(--mono);}
+td .name-input{width:100%;min-width:130px;}
+td .role-input{width:100%;min-width:180px;}
+td .grams{font-family:var(--mono);font-weight:600;color:var(--teal-d);white-space:nowrap;}
+tfoot td{background:#f0f6f3;font-weight:700;border-top:2px solid var(--line);}
+.del-btn{
+  min-width:36px;min-height:36px;border:1px solid var(--line);background:#fff;border-radius:8px;
+  color:var(--red);cursor:pointer;font-size:15px;line-height:1;
+}
+.del-btn:hover{background:var(--red-l);border-color:var(--red);}
+.sum-line{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:13.5px;color:var(--muted);}
+.sum-line b{font-family:var(--mono);color:var(--ink);}
+/* SECTION: notes & compliance */
+.note-list{margin:10px 0 0;padding-left:20px;font-size:13.5px;}
+.note-list li{margin-bottom:6px;}
+.comp-card{
+  border-radius:10px;padding:12px 14px;margin-top:10px;font-size:13.5px;border:1px solid;
+}
+.comp-ok{background:var(--green-l);border-color:#bbf7d0;color:var(--green);}
+.comp-warn{background:var(--amber-l);border-color:#fde68a;color:var(--amber);}
+.comp-bad{background:var(--red-l);border-color:#fecaca;color:var(--red);}
+.comp-info{background:#f0f6f3;border-color:var(--line);color:var(--muted);}
+.comp-card b{font-family:var(--mono);}
+.process-list{margin:10px 0 0;padding-left:0;list-style:none;counter-reset:step;}
+.process-list li{
+  counter-increment:step;position:relative;padding:0 0 14px 40px;font-size:14px;
+}
+.process-list li::before{
+  content:counter(step);position:absolute;left:0;top:1px;width:26px;height:26px;border-radius:50%;
+  background:var(--teal-l);color:var(--teal-d);font-weight:700;font-size:13px;
+  display:flex;align-items:center;justify-content:center;border:1px solid #bfe0d7;
+}
+.process-list li:not(:last-child)::after{
+  content:"";position:absolute;left:13px;top:30px;bottom:2px;width:1px;background:var(--line);
+}
+.process-list .p-step{font-weight:700;}
+.process-list .p-detail{color:var(--muted);font-size:13px;display:block;}
+/* SECTION: checker */
+.checker-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;align-items:end;}
+.checker-grid .field{margin-bottom:0;}
+#checker-result{margin-top:14px;}
+/* SECTION: history */
+.hist-list{display:flex;flex-direction:column;gap:8px;margin-top:4px;}
+.hist-item{
+  display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;
+  border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fbfdfc;
+}
+.hist-item .h-name{font-size:14px;font-weight:600;min-width:0;}
+.hist-item .h-time{font-size:12px;color:var(--muted);display:block;font-weight:400;}
+.hist-actions{display:flex;gap:8px;flex:none;}
+.empty-tip{color:var(--muted);font-size:13.5px;padding:8px 0;}
+/* SECTION: footer */
+.site-foot{margin-top:28px;font-size:12.5px;color:var(--muted);}
+.site-foot .card{padding:16px 20px;}
+.site-foot ul{margin:8px 0 0;padding-left:18px;}
+.site-foot li{margin-bottom:3px;word-break:break-all;}
+.disclaimer{
+  background:var(--amber-l);border:1px solid #fde68a;color:var(--amber);
+  border-radius:10px;padding:12px 14px;font-size:13px;margin-top:12px;
+}
+/* SECTION: print */
+@media print{
+  body{background:#fff;}
+  .no-print{display:none !important;}
+  .main-grid{display:block;}
+  .card{box-shadow:none;border-color:#ccc;break-inside:avoid;}
+  .site-head{background:#fff;color:#000;border:1px solid #ccc;}
+  .head-tags span{border-color:#999;color:#333;}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- SECTION: header -->
+  <header class="site-head">
+    <h1>食品配方生成器</h1>
+    <p>面向食品专业学生与研发人员的参考配方设计工具 —— 选品类、定目标、算批量、查合规，一站式完成配方框架搭建。</p>
+    <div class="head-tags">
+      <span>6 大品类参考框架</span><span>烘焙百分比 / 实际百分比</span><span>批量自动换算</span><span>GB 2760-2024 限量参考</span><span>离线可用 · 本地保存</span>
+    </div>
+  </header>
+
+  <div class="main-grid">
+    <!-- SECTION: controls -->
+    <aside class="no-print">
+      <div class="card">
+        <h2>配方设计</h2>
+        <div class="field">
+          <label for="cat-select">产品品类</label>
+          <select id="cat-select"></select>
+        </div>
+        <div class="field">
+          <label>目标特性（可多选）</label>
+          <div id="feature-list" class="feature-list"></div>
+        </div>
+        <div class="field">
+          <label for="batch-input">目标批量（g，面团 / 料液 / 成品总重）</label>
+          <input type="number" id="batch-input" min="1" step="1" value="1000" inputmode="decimal">
+        </div>
+        <button class="btn btn-primary" id="gen-btn" type="button">生成配方</button>
+        <p class="hint" id="cat-desc" style="margin-top:12px;"></p>
+      </div>
+
+      <div class="card">
+        <h2>历史配方</h2>
+        <p class="hint">保存在当前浏览器本地（localStorage），不上传任何服务器。</p>
+        <div id="hist-list" class="hist-list"></div>
+      </div>
+    </aside>
+
+    <!-- SECTION: result -->
+    <section>
+      <div class="card" id="result-card">
+        <div class="result-head">
+          <h2 id="result-title">参考配方</h2>
+          <span class="badge" id="basis-badge"></span>
+        </div>
+        <p class="hint" id="result-source"></p>
+
+        <div class="table-scroll">
+          <table id="formula-table">
+            <thead>
+              <tr>
+                <th style="width:22%;">原料</th>
+                <th style="width:12%;">百分比 %</th>
+                <th style="width:13%;">克重 g</th>
+                <th>功能作用</th>
+                <th style="width:52px;" class="no-print"></th>
+              </tr>
+            </thead>
+            <tbody id="formula-body"></tbody>
+            <tfoot>
+              <tr>
+                <td>合计</td>
+                <td id="sum-pct"></td>
+                <td id="sum-grams"></td>
+                <td id="sum-note" class="hint" style="font-weight:400;"></td>
+                <td class="no-print"></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+        <div class="sum-line">
+          <span>百分比基准：<b id="basis-note"></b></span>
+          <span>克重 = 批量 × 占比 ÷ 百分比合计</span>
+        </div>
+
+        <div class="btn-row no-print">
+          <button class="btn btn-ghost btn-sm" id="add-row-btn" type="button">＋ 添加原料</button>
+          <button class="btn btn-ghost btn-sm" id="normalize-btn" type="button">归一化至 100%</button>
+          <button class="btn btn-ghost btn-sm" id="csv-btn" type="button">导出 CSV</button>
+          <button class="btn btn-ghost btn-sm" id="print-btn" type="button">打印 / 存 PDF</button>
+          <button class="btn btn-ghost btn-sm" id="save-btn" type="button">保存到历史</button>
+        </div>
+
+        <h2 style="margin-top:22px;">特性调整说明</h2>
+        <ul class="note-list" id="feature-notes"></ul>
+
+        <h2 style="margin-top:22px;">添加剂合规提示</h2>
+        <div id="compliance-box"></div>
+
+        <h2 style="margin-top:22px;">工艺要点</h2>
+        <ol class="process-list" id="process-list"></ol>
+      </div>
+
+      <!-- SECTION: checker -->
+      <div class="card no-print">
+        <h2>添加剂限量速查（GB 2760-2024 参考）</h2>
+        <p class="hint">数据为公开来源整理的参考摘录：多源一致项可直接参考，单源项标注待校验，未获取项请查标准原文。限量均以酸计或按标准规定的计量口径。</p>
+        <div class="checker-grid" style="margin-top:12px;">
+          <div class="field">
+            <label for="chk-sub">添加剂</label>
+            <select id="chk-sub"></select>
+          </div>
+          <div class="field">
+            <label for="chk-cat">食品类别</label>
+            <select id="chk-cat"></select>
+          </div>
+          <div class="field">
+            <label for="chk-dose">实际用量（g/kg，选填）</label>
+            <input type="number" id="chk-dose" min="0" step="0.01" placeholder="如 0.5" inputmode="decimal">
+          </div>
+          <div class="field">
+            <button class="btn btn-primary" id="chk-btn" type="button" style="width:100%;">核查</button>
+          </div>
+        </div>
+        <div id="checker-result"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- SECTION: footer -->
+  <footer class="site-foot">
+    <div class="card">
+      <h2 style="font-size:15px;">数据来源与说明</h2>
+      <ul id="source-list"></ul>
+      <div class="disclaimer">
+        <b>免责声明：</b>本工具生成的配方为行业典型参考框架与文献报道值，<b>不是经过验证的生产配方</b>；标注“参考值”的添加量未经逐项核实。添加剂限量为参考摘录，存在单源、分歧或未获取的情况，正式使用前务必以 GB 2760-2024 官方原文及现行有效版本为准（官方查询：gb2760.cfsa.net.cn）。实际生产前请完成小试、中试、保质期试验与合规审查。
+      </div>
+    </div>
+  </footer>
+</div>
+
+<!-- SECTION: templates -->
+<template id="tpl-feature">
+  <label class="feature-item">
+    <input type="checkbox">
+    <span><span class="f-name"></span><span class="f-desc"></span></span>
+  </label>
+</template>
+<template id="tpl-row">
+  <tr>
+    <td><input type="text" class="name-input" aria-label="原料名称"></td>
+    <td><input type="number" class="pct-input" min="0" step="0.01" aria-label="百分比" inputmode="decimal"></td>
+    <td class="grams"></td>
+    <td><input type="text" class="role-input" aria-label="功能作用"></td>
+    <td class="no-print"><button type="button" class="del-btn" title="删除该原料" aria-label="删除该原料">✕</button></td>
+  </tr>
+</template>
+<template id="tpl-process">
+  <li><span class="p-step"></span><span class="p-detail"></span></li>
+</template>
+<template id="tpl-hist">
+  <div class="hist-item">
+    <span class="h-name"><span class="h-title"></span><span class="h-time"></span></span>
+    <span class="hist-actions">
+      <button type="button" class="btn btn-ghost btn-sm h-load">载入</button>
+      <button type="button" class="btn btn-ghost btn-sm h-del" style="color:var(--red);">删除</button>
+    </span>
+  </div>
+</template>
+<template id="tpl-comp">
+  <div class="comp-card"></div>
+</template>
+
+<script>
+/* SECTION: data */
+"use strict";
+var FEATURE_LABELS = {
+  lowsugar:"减糖 50%", highprotein:"高蛋白强化", highfiber:"膳食纤维强化",
+  clean:"清洁标签（无化学防腐剂）", shelf:"延长保质期（限量内防腐）"
+};
+var FEATURE_DESCS = {
+  lowsugar:"糖类原料减半，附质构与工艺补偿提示",
+  highprotein:"添加蛋白类原料，附吸水/稳定性提示",
+  highfiber:"添加膳食纤维，附质构影响提示",
+  clean:"移除化学防腐剂，提示保质期风险",
+  shelf:"在 GB 2760 参考限量内添加防腐剂"
+};
+function r2(x){ return Math.round(x*100)/100; }
+function scaleTag(rows, tag, factor){
+  rows.forEach(function(r){ if(r.tag===tag){ r.pct = r2(r.pct*factor); } });
+}
+function normalizeArr(rows){
+  var sum = rows.reduce(function(s,r){ return s+r.pct; },0);
+  if(sum<=0 || rows.length===0) return;
+  var acc = 0;
+  rows.forEach(function(r,i){
+    if(i===rows.length-1){ r.pct = r2(100-acc); }
+    else { r.pct = r2(r.pct/sum*100); acc += r.pct; }
+  });
+}
+var CATS = {
+  bread:{
+    name:"软质面包（吐司类）", short:"软质面包", basis:"baker",
+    basisNote:"烘焙百分比（高筋面粉 = 100%）",
+    desc:"以面粉为 100% 基准的烘焙百分比体系，配比来自多个公开来源一致的软面包通用比例。",
+    sourceNote:"配比来源：软面包通用百分比（微信公众平台，2026-04）与常见面包面团材料配比（微信公众平台，2025-02），多源一致；工艺为通用流程参考，未经中试验证。",
+    ingredients:[
+      {name:"高筋小麦粉", pct:100, role:"面筋骨架，支撑面包结构", tag:"flour"},
+      {name:"水", pct:60, role:"水化形成面筋，提供酵母发酵环境（参考区间 58–62%）", tag:"water"},
+      {name:"白砂糖", pct:15, role:"酵母营养、上色增味、保湿延缓老化（参考区间 10–20%）", tag:"sugar"},
+      {name:"食盐", pct:1.8, role:"强化面筋、调节发酵速度、风味（参考区间 1.5–2%）", tag:"salt"},
+      {name:"黄油", pct:10, role:"柔软组织、延缓老化、增香（参考区间 8–12%）", tag:"fat"},
+      {name:"全蛋液", pct:10, role:"乳化、上色与营养（可选）", tag:"protein"},
+      {name:"即发干酵母", pct:1, role:"产气膨松（参考区间 1–1.5%）", tag:"leaven"}
+    ],
+    featureOrder:["lowsugar","highprotein","highfiber","shelf","clean"],
+    features:{
+      lowsugar:function(rows){
+        scaleTag(rows,"sugar",0.5);
+        return {notes:["减糖 50%：糖减少会放慢酵母发酵、减弱上色与保湿性，建议延长发酵时间或按 GB 2760-2024 允许范围复配甜味剂补偿（定性建议，本工具不给未核实数值）。"]};
+      },
+      highprotein:function(rows){
+        rows.push({name:"乳清蛋白粉", pct:3, role:"蛋白强化（参考值，未经核实）", tag:"protein"});
+        rows.forEach(function(r){ if(r.tag==="water") r.pct = r2(r.pct+3); });
+        return {notes:["添加乳清蛋白粉 3%（面粉基，参考值）；蛋白吸水性强，水量同步上调 3%，请根据面团状态调整。"]};
+      },
+      highfiber:function(rows){
+        rows.push({name:"麦麸膳食纤维", pct:5, role:"膳食纤维强化（参考值，未经核实）", tag:"fiber"});
+        rows.forEach(function(r){ if(r.tag==="water") r.pct = r2(r.pct+3); });
+        return {notes:["添加麦麸膳食纤维 5%（面粉基，参考值）；纤维会切断面筋网络、增加吸水，水量上调 3%，体积可能下降，请小试验证。"]};
+      },
+      shelf:function(rows){
+        rows.push({name:"山梨酸钾", pct:0.1, role:"防霉防腐（面粉基 0.1%，约合面团 0.55 g/kg）", tag:"preservative"});
+        return {notes:["添加山梨酸钾 0.1%（面粉基），约合面团 0.55 g/kg；面包参考限量 1.0 g/kg（以山梨酸计，多源一致）。山梨酸钾换算为山梨酸约除以 1.34，正式使用前请核对标准原文。"]};
+      },
+      clean:function(rows){
+        var before = rows.length;
+        rows = rows.filter(function(r){ return r.tag!=="preservative"; });
+        return {notes:["清洁标签：已移除化学防腐剂（如有），保质期将缩短，请结合杀菌工艺、包装与冷链控制；可尝试酸面团/长时发酵改善保藏（定性建议）。"], rows:rows, removed:before-rows.length};
+      }
+    },
+    compliance:[
+      {match:"山梨酸钾", limit:1.0, basis:"以山梨酸计", factor:1/1.34, status:"multi", statusText:"多源一致"},
+      {match:"丙酸钙", limit:null, basis:"以丙酸计", factor:null, status:"missing", statusText:"⚠️限量未获取，请查标准原文"}
+    ],
+    process:[
+      {step:"面团调制", detail:"干料混匀后加水与蛋液，揉至面筋扩展，再加黄油揉至完全扩展（通用工艺）。"},
+      {step:"基础发酵", detail:"控温发酵至面团体积约两倍大、指压凹痕不回弹（请根据酵母活性与室温确定，本工具不给未核实参数）。"},
+      {step:"分割滚圆与中间醒发", detail:"按目标重量分割滚圆，静置松弛面筋（通用工艺）。"},
+      {step:"整形与最后醒发", detail:"整形入模，温暖湿润环境醒发至模具约八九分满（通用经验参考，请小试确定）。"},
+      {step:"烘烤与冷却", detail:"烤至表面金黄、中心熟透，出炉脱模冷却（温度时间请按模具与烤箱小试确定）。"}
+    ]
+  },
+  cake:{
+    name:"戚风蛋糕", short:"戚风蛋糕", basis:"actual",
+    basisNote:"实际百分比（合计 = 100%）",
+    desc:"由“鸡蛋=100%”的戚风通用比例换算为实际百分比，便于按批量直接投料。",
+    sourceNote:"配比来源：戚风蛋糕通用百分比（鸡蛋 100、低筋粉 60、糖 50、牛奶 40、植物油 30、盐 0.5；微信公众平台，2026-04），本工具换算为实际百分比；烘烤参数引自 4 寸戚风文献值（小红书，2025-10）。",
+    ingredients:[
+      {name:"全蛋液", pct:35.6, role:"起泡与结构主体（蛋清打发、蛋黄乳化）", tag:"protein"},
+      {name:"低筋面粉", pct:21.4, role:"低筋骨架，保持轻盈组织", tag:"flour"},
+      {name:"白砂糖", pct:17.8, role:"稳定蛋白泡沫、保湿与甜味", tag:"sugar"},
+      {name:"牛奶", pct:14.3, role:"水分与风味", tag:"water"},
+      {name:"植物油", pct:10.7, role:"柔软润泽（无色无味油为宜）", tag:"fat"},
+      {name:"食盐", pct:0.2, role:"平衡风味", tag:"salt"}
+    ],
+    featureOrder:["lowsugar","highprotein","highfiber","clean"],
+    features:{
+      lowsugar:function(rows){
+        scaleTag(rows,"sugar",0.5);
+        return {notes:["减糖 50%：糖对蛋白泡沫稳定性与保湿性贡献大，减糖后易消泡、组织偏干，建议小试验证打发状态与烘烤参数。"]};
+      },
+      highprotein:function(rows){
+        rows.push({name:"全脂奶粉", pct:3, role:"蛋白与乳香强化（参考值，未经核实）", tag:"protein"});
+        return {notes:["添加奶粉 3%（参考值），已自动归一化；粉类增加可能使组织略密，请小试调整。"]};
+      },
+      highfiber:function(rows){
+        rows.push({name:"抗性糊精", pct:3, role:"水溶性膳食纤维强化（参考值，未经核实）", tag:"fiber"});
+        return {notes:["添加抗性糊精 3%（参考值），已自动归一化；对泡沫稳定性影响较小，但仍请小试验证。"]};
+      },
+      clean:function(rows){
+        return {notes:["戚风蛋糕基础配方本身不含化学防腐剂；清洁标签方向可关注原料来源与加工助剂声明（定性建议）。"]};
+      }
+    },
+    compliance:[],
+    process:[
+      {step:"蛋黄糊", detail:"牛奶与植物油充分乳化，筛入低筋面粉拌匀，加入蛋黄 Z 字拌匀（来源：戚风通用做法）。"},
+      {step:"蛋白打发", detail:"糖分三次加入，打发至干性发泡（通用工艺）。"},
+      {step:"翻拌入模", detail:"蛋白霜分三次与蛋黄糊翻拌均匀，入模轻震排气（通用工艺）。"},
+      {step:"烘烤", detail:"参考：130℃ 烤 20 分钟后转 150℃ 烤 20 分钟（4 寸模具文献值，请按模具尺寸与烤箱调整）。"},
+      {step:"倒扣冷却", detail:"出炉立即倒扣，完全冷却后脱模（通用工艺）。"}
+    ]
+  },
+  cookie:{
+    name:"黄油饼干（酥性）", short:"黄油饼干", basis:"actual",
+    basisNote:"实际百分比（合计 = 100%）",
+    desc:"由经典黄油饼干克数配方换算为实际百分比，油糖比例决定酥松度。",
+    sourceNote:"配比来源：黄油饼干配方（黄油 200g、糖粉 100g、低筋粉 300g、盐 2g、蛋白液约 50g；夸克笔记，2025-10）与原味饼干标准配方（百度百科），换算为实际百分比；烘烤参数引自文献值。",
+    ingredients:[
+      {name:"低筋面粉", pct:46.0, role:"低筋骨架，控制面筋形成保证酥性", tag:"flour"},
+      {name:"黄油", pct:30.7, role:"起酥与香气核心，油不足则干硬", tag:"fat"},
+      {name:"糖粉", pct:15.3, role:"甜味、酥松与上色", tag:"sugar"},
+      {name:"全蛋液", pct:7.7, role:"黏合与蓬松，蛋清偏多更酥脆", tag:"protein"},
+      {name:"食盐", pct:0.3, role:"平衡风味", tag:"salt"}
+    ],
+    featureOrder:["lowsugar","highprotein","highfiber","clean"],
+    features:{
+      lowsugar:function(rows){
+        scaleTag(rows,"sugar",0.5);
+        return {notes:["减糖 50%：酥性与上色会下降，口感偏淡；文献提示糖过少影响酥性，建议小试确定下限，或按 GB 2760-2024 允许范围使用甜味剂（本工具不给未核实数值）。"]};
+      },
+      highprotein:function(rows){
+        rows.push({name:"全脂奶粉", pct:4, role:"蛋白与乳香强化（参考值，未经核实）", tag:"protein"});
+        return {notes:["添加奶粉 4%（参考值，同类饼干文献配方含奶粉约 8% 面粉基），已自动归一化。"]};
+      },
+      highfiber:function(rows){
+        rows.push({name:"燕麦膳食纤维", pct:5, role:"膳食纤维强化（参考值，未经核实）", tag:"fiber"});
+        return {notes:["添加燕麦膳食纤维 5%（参考值），已自动归一化；纤维增加会使口感偏粗糙，可配合少量增加油脂。"]};
+      },
+      clean:function(rows){
+        return {notes:["饼干水分活度低，本身耐保藏，基础配方无需化学防腐剂；清洁标签方向关注油脂抗氧化与包装阻湿（定性建议）。"]};
+      }
+    },
+    compliance:[],
+    process:[
+      {step:"黄油软化打发", detail:"黄油软化至手指可戳出坑，加糖粉拌匀（来源：黄油饼干做法）。"},
+      {step:"加蛋液", detail:"蛋液与黄油同温、分次加入拌匀，避免水油分离（来源同上）。"},
+      {step:"拌粉与成型", detail:"筛入低筋面粉翻拌至无干粉，擀片冷藏定型后压模（通用工艺）。"},
+      {step:"烘烤", detail:"参考：170℃ 预热烤约 15 分钟（原味饼干百科值）；或 150℃ 烤 25 分钟（黄油小饼干文献值），请按厚度与烤箱调整。"},
+      {step:"冷却包装", detail:"完全冷却至酥脆后密封防潮（通用工艺）。"}
+    ]
+  },
+  yogurt:{
+    name:"搅拌型果酱酸奶", short:"搅拌型酸奶", basis:"actual",
+    basisNote:"实际百分比（合计 = 100%）",
+    desc:"发酵乳基料 + 果酱搅拌型体系，配比综合官方加工技术与期刊文献值。",
+    sourceNote:"配比来源：蓝莓搅拌酸奶研制（蔗糖 6%、接种 3%、43℃ 6h，《贵州畜牧兽医》2012）；果酱添加 5–8%（百度百科）；奶粉 1–3%（广东工业大学食品专业实验讲义）；果胶 0.07–0.1%（《稳定剂添加对发酵型酸奶发酵效果的影响》2011）；杀菌与后熟参数引自甘肃省农业农村厅加工技术与西南大学学位论文。",
+    ingredients:[
+      {name:"生牛乳", pct:83.4, role:"发酵基料主体（余额项）", tag:"milk"},
+      {name:"白砂糖", pct:6, role:"甜味与发酵辅助（文献值 6%）", tag:"sugar"},
+      {name:"果酱", pct:6, role:"风味与果料（参考区间 5–8%）", tag:"fruit"},
+      {name:"脱脂乳粉", pct:1.5, role:"提高干物质与蛋白，改善质构（参考区间 1–3%）", tag:"protein"},
+      {name:"发酵剂（保加利亚乳杆菌+嗜热链球菌）", pct:3, role:"产酸发酵（文献接种量 3%）", tag:"culture"},
+      {name:"果胶", pct:0.1, role:"稳定剂，减少乳清析出（文献值 0.07–0.1%）", tag:"stabilizer"}
+    ],
+    featureOrder:["lowsugar","highprotein","highfiber","clean"],
+    features:{
+      lowsugar:function(rows){
+        scaleTag(rows,"sugar",0.5);
+        rows.push({name:"阿斯巴甜", pct:0.03, role:"高倍甜味剂补偿甜度（官方参考配方值 0.03%）", tag:"sweetener"});
+        return {notes:["减糖 50% 至 3%，并参照甘肃省农业农村厅搅拌型酸奶配方添加阿斯巴甜 0.03%；阿斯巴甜在发酵乳中的限量本工具未获取，请查 GB 2760-2024 表 A.1 对应类别后使用。"]};
+      },
+      highprotein:function(rows){
+        rows.push({name:"浓缩牛奶蛋白粉", pct:1.5, role:"蛋白强化（参考值，未经核实）", tag:"protein"});
+        return {notes:["添加浓缩牛奶蛋白粉 1.5%（参考值），已自动归一化；蛋白提高会增强凝胶强度，请评估发酵终点与口感。"]};
+      },
+      highfiber:function(rows){
+        rows.push({name:"聚葡萄糖", pct:4, role:"水溶性膳食纤维（文献优化值 4%）", tag:"fiber"});
+        return {notes:["添加聚葡萄糖 4%（来源：低脂低糖膳食纤维常温酸奶质构体系研究，知网 2023，该文献中聚葡萄糖对稳定性破坏最小）；已自动归一化，膳食纤维可能影响凝胶质构，请小试。"]};
+      },
+      clean:function(rows){
+        return {notes:["发酵乳依靠乳酸菌产酸与冷链保藏，基础配方不含化学防腐剂；清洁标签方向可精简稳定剂种类（如果胶单用），请评估乳清析出风险（定性建议）。"]};
+      }
+    },
+    compliance:[
+      {match:"阿斯巴甜", limit:null, basis:"按标准计量口径", factor:null, status:"missing", statusText:"⚠️限量未获取，请查标准原文"}
+    ],
+    process:[
+      {step:"配料溶解", detail:"生牛乳、乳粉、糖与果胶混合均匀；果胶与干糖预混防止结团（通用工艺）。"},
+      {step:"均质与杀菌", detail:"参考：均质后 95℃ 保持 5 分钟（西南大学学位论文值）；或 125℃ 5 秒（甘肃省农业农村厅工艺）。"},
+      {step:"冷却接种", detail:"冷却至 42–43℃，接种发酵剂并混匀（文献发酵温度区间）。"},
+      {step:"发酵", detail:"参考：43℃ 发酵约 6 小时（蓝莓搅拌酸奶文献值）；请以滴定酸度终点为准。"},
+      {step:"搅拌加果与灌装", detail:"破乳搅拌，混入果酱后灌装（搅拌型酸奶工艺，甘肃省农业农村厅）。"},
+      {step:"冷藏后熟", detail:"2–6℃ 冷藏后熟（低温饮用型酸奶文献贮藏区间），请在保质期内食用。"}
+    ]
+  },
+  beverage:{
+    name:"果汁饮料（调配型）", short:"果汁饮料", basis:"actual",
+    basisNote:"实际百分比（合计 = 100%）",
+    desc:"调配型果汁饮料典型参考框架。注意：本品类配比为行业通用框架，未经逐项文献核实，仅作研发起点。",
+    sourceNote:"⚠️ 本品类配比为行业典型参考框架（定性整理），未逐项核实；果汁含量 ≥10% 为果汁饮料的常见要求，请以 GB/T 31121 及产品标准确认。防腐剂限量引自 GB 2760-2024 公开整理资料。",
+    ingredients:[
+      {name:"纯净水", pct:81.75, role:"溶剂与主体（余额项）", tag:"water"},
+      {name:"果汁（复原）", pct:10, role:"风味与营养主体（果汁饮料常见要求 ≥10%，请核对产品标准）", tag:"fruit"},
+      {name:"白砂糖", pct:8, role:"甜味与体态（参考框架值）", tag:"sugar"},
+      {name:"柠檬酸", pct:0.15, role:"酸度调节、风味协调（参考框架值）", tag:"acidulant"},
+      {name:"CMC-Na（羧甲基纤维素钠）", pct:0.1, role:"增稠稳定、防沉淀（参考框架值）", tag:"stabilizer"}
+    ],
+    featureOrder:["lowsugar","highprotein","highfiber","shelf","clean"],
+    features:{
+      lowsugar:function(rows){
+        scaleTag(rows,"sugar",0.5);
+        return {notes:["减糖 50%：体态变薄，可按 GB 2760-2024 允许范围复配高倍甜味剂（本工具不给未核实数值），并评估酸甜比与口感。"]};
+      },
+      highprotein:function(rows){
+        rows.push({name:"乳清蛋白粉", pct:1, role:"蛋白强化（参考值，未经核实）", tag:"protein"});
+        return {notes:["添加乳清蛋白 1%（参考值）；酸性体系中蛋白易沉淀，请评估 pH、均质与稳定剂体系，必要时改为中性蛋白饮料路线。"]};
+      },
+      highfiber:function(rows){
+        rows.push({name:"聚葡萄糖", pct:2, role:"水溶性膳食纤维（参考值，未经核实）", tag:"fiber"});
+        return {notes:["添加聚葡萄糖 2%（参考值），已自动归一化；水溶性纤维对透明度影响小，请评估黏度与标签声称合规。"]};
+      },
+      shelf:function(rows){
+        rows.push({name:"山梨酸钾", pct:0.02, role:"防腐（0.2 g/kg，参考限量内）", tag:"preservative"});
+        return {notes:["添加山梨酸钾 0.02%（即 0.2 g/kg）；果蔬汁类饮料参考限量 0.5 g/kg（以山梨酸计，多源一致），换算系数约 1.34，请核对标准原文。"]};
+      },
+      clean:function(rows){
+        var before = rows.length;
+        rows = rows.filter(function(r){ return r.tag!=="preservative"; });
+        return {notes:["清洁标签：已移除化学防腐剂（如有），请依靠杀菌工艺与无菌/冷链包装保障保质期（定性建议）。"], rows:rows, removed:before-rows.length};
+      }
+    },
+    compliance:[
+      {match:"山梨酸钾", limit:0.5, basis:"以山梨酸计", factor:1/1.34, status:"multi", statusText:"多源一致"},
+      {match:"苯甲酸钠", limit:1.0, basis:"以苯甲酸计", factor:null, status:"single", statusText:"⚠️单源待校验"}
+    ],
+    process:[
+      {step:"调配", detail:"糖与 CMC-Na 分散溶解于水，加入果汁与柠檬酸混匀（通用工艺）。"},
+      {step:"均质", detail:"均质稳定体系（通用工艺，压力请按设备与体系确定）。"},
+      {step:"杀菌", detail:"请按 pH 与包装形式选择巴氏杀菌或 UHT（本工具不给未核实参数）。"},
+      {step:"灌装与冷却", detail:"热灌装或无菌灌装，及时冷却（通用工艺）。"}
+    ]
+  },
+  jam:{
+    name:"果酱（高糖凝胶型）", short:"果酱", basis:"actual",
+    basisNote:"实际百分比（合计 = 100%）",
+    desc:"果肉-糖-果胶-酸凝胶体系典型参考框架。注意：本品类配比为行业通用框架，未经逐项文献核实。",
+    sourceNote:"⚠️ 本品类配比为行业典型参考框架（定性整理），未逐项核实；低糖果酱需改用 LM（低甲氧基）果胶并配合钙盐（低甲氧基果胶应用文献，sciopen 2022）。防腐剂限量引自 GB 2760-2024 公开整理资料（单源待校验）。",
+    ingredients:[
+      {name:"果肉（打浆）", pct:50, role:"风味、色泽与果胶来源主体（参考框架值）", tag:"fruit"},
+      {name:"白砂糖", pct:45, role:"凝胶脱水剂、甜味与保藏（参考框架值）", tag:"sugar"},
+      {name:"纯净水", pct:4.3, role:"调节浓缩终点（余额项）", tag:"water"},
+      {name:"果胶（HM 高甲氧基）", pct:0.4, role:"凝胶网络（参考框架值）", tag:"stabilizer"},
+      {name:"柠檬酸", pct:0.3, role:"调 pH 至凝胶适宜区间、协调风味（参考框架值）", tag:"acidulant"}
+    ],
+    featureOrder:["lowsugar","shelf","clean"],
+    features:{
+      lowsugar:function(rows){
+        rows.forEach(function(r){
+          if(r.tag==="sugar") r.pct = 30;
+          if(r.tag==="stabilizer"){ r.name = "果胶（LM 低甲氧基）"; r.pct = 0.5; r.role = "低糖凝胶网络，需配合钙盐（参考框架值）"; }
+          if(r.tag==="water") r.pct = 19.2;
+        });
+        return {notes:["低糖化：糖降至 30%，改用 LM 低甲氧基果胶 0.5% 并需配合钙盐才能凝胶（来源：低甲氧基果胶应用文献）；糖降低使水分活度升高、保藏性下降，请强化杀菌与冷链，可溶性固形物与 pH 按产品标准确定。"]};
+      },
+      shelf:function(rows){
+        rows.push({name:"山梨酸钾", pct:0.05, role:"防腐（0.5 g/kg，参考限量内）", tag:"preservative"});
+        return {notes:["添加山梨酸钾 0.05%（即 0.5 g/kg）；果酱参考限量 1.0 g/kg（以山梨酸计，⚠️单源待校验），请核对标准原文后使用。"]};
+      },
+      clean:function(rows){
+        var before = rows.length;
+        rows = rows.filter(function(r){ return r.tag!=="preservative"; });
+        return {notes:["清洁标签：已移除化学防腐剂（如有）；高糖体系本身水分活度低，低糖版本请务必强化杀菌与冷链（定性建议）。"], rows:rows, removed:before-rows.length};
+      }
+    },
+    compliance:[
+      {match:"山梨酸钾", limit:1.0, basis:"以山梨酸计", factor:1/1.34, status:"single", statusText:"⚠️单源待校验"},
+      {match:"苯甲酸钠", limit:null, basis:"以苯甲酸计", factor:null, status:"missing", statusText:"⚠️限量未获取，请查标准原文"}
+    ],
+    process:[
+      {step:"果肉预处理", detail:"清洗、去皮去核，切分或打浆（通用工艺）。"},
+      {step:"加热软化", detail:"果肉与部分糖共热软化（通用工艺）。"},
+      {step:"加糖浓缩", detail:"余糖与果胶（干糖预混）加入，浓缩至终点；以可溶性固形物或挂片试验判断（请按产品标准确定）。"},
+      {step:"调酸", detail:"加入柠檬酸调 pH 至凝胶与风味适宜区间（HM 果胶需酸性高糖环境，定性）。"},
+      {step:"热灌装与杀菌", detail:"热灌装、密封、倒置杀菌后冷却（通用工艺）。"}
+    ]
+  }
+};
+
+/* SECTION: limits-data */
+var LIMITS = [
+  {sub:"山梨酸钾（以山梨酸计）", cat:"面包", limit:1.0, status:"multi", note:"多源一致（GB 2760-2024 公开整理）；山梨酸钾换算为山梨酸约除以 1.34。"},
+  {sub:"山梨酸钾（以山梨酸计）", cat:"果酱", limit:1.0, status:"single", note:"⚠️单源待校验；请以标准原文为准。"},
+  {sub:"山梨酸钾（以山梨酸计）", cat:"果蔬汁类饮料、乳酸菌饮料", limit:0.5, status:"multi", note:"多源一致；以山梨酸计。"},
+  {sub:"山梨酸钾（以山梨酸计）", cat:"碳酸饮料", limit:0.2, status:"multi", note:"多源一致；以山梨酸计。"},
+  {sub:"山梨酸钾（以山梨酸计）", cat:"酱油、食醋", limit:1.0, status:"multi", note:"多源一致；以山梨酸计。"},
+  {sub:"苯甲酸钠（以苯甲酸计）", cat:"果蔬汁类及其饮料", limit:1.0, status:"single", note:"⚠️单源待校验（市场监管研究文献）；请以标准原文为准。"},
+  {sub:"苯甲酸钠（以苯甲酸计）", cat:"碳酸饮料", limit:0.2, status:"multi", note:"多源一致；以苯甲酸计。"},
+  {sub:"苯甲酸钠（以苯甲酸计）", cat:"酱油、食醋", limit:1.0, status:"multi", note:"多源一致；以苯甲酸计。"},
+  {sub:"苯甲酸钠（以苯甲酸计）", cat:"果酱", limit:null, status:"missing", note:"⚠️本工具未获取该限量数值，请查 GB 2760-2024 表 A.1。"},
+  {sub:"脱氢乙酸钠", cat:"面包、糕点等烘焙类别", limit:null, status:"removed", note:"⚠️待核实：GB 2760-2024 据公开资料已删除脱氢乙酸钠在面包、糕点等类别的使用（调味面制品明确不得使用），请务必核对标准原文，勿沿用旧版限量。"},
+  {sub:"阿斯巴甜", cat:"发酵乳", limit:null, status:"missing", note:"⚠️本工具未获取该限量数值，请查 GB 2760-2024 表 A.1。"},
+  {sub:"果胶 / 琼脂 / CMC / 黄原胶等增稠剂", cat:"多数食品类别", limit:"GMP", status:"gmp", note:"多数类别按生产需要适量使用（GMP），具体仍请核对标准对应食品类别。"},
+  {sub:"碳酸氢钠 / 碳酸氢铵（膨松剂）", cat:"烘焙食品", limit:"GMP", status:"gmp", note:"膨松剂通常按生产需要适量使用，具体请核对标准对应食品类别。"}
+];
+
+var SOURCES = [
+  "软面包通用百分比 — 微信公众平台（2026-04-19）",
+  "常见面包的面团材料配比 — 微信公众平台（2025-02-01）",
+  "戚风蛋糕通用百分比 — 微信公众平台（2026-04-19）；4 寸戚风配方 — 小红书（2025-10-09）",
+  "原味饼干 — 百度百科；黄油饼干配方 — 夸克笔记（2025-10-20）",
+  "搅拌型酸奶加工技术 — 甘肃省农业农村厅（2023-05-12）",
+  "蓝莓搅拌酸奶的研制 — 《贵州畜牧兽医》（2012）",
+  "稳定剂添加对发酵型酸奶发酵效果的影响 — 维普期刊（2011）",
+  "低脂低糖膳食纤维常温酸奶质构体系的开发研究 — 中国知网（2023）",
+  "低温饮用型酸奶的开发研究 — 西南大学学位论文",
+  "山梨酸钾不同行业合规用量（GB 2760-2024 整理）— 微信公众平台（2026-07-19）",
+  "市场监管视角下食品分类与结果判定的研究进展 — EBSCO（2025）",
+  "GB 2760-2024 官方查询平台 — gb2760.cfsa.net.cn"
+];
+
+/* SECTION: state */
+var state = { cat:"bread", batch:1000, features:{}, rows:[], notes:[], loadedName:"" };
+var HIST_KEY = "food-formula-history-v1";
+function $(sel, el){ return (el||document).querySelector(sel); }
+function deepCopy(o){ return JSON.parse(JSON.stringify(o)); }
+
+/* SECTION: render-controls */
+function renderFeatures(){
+  var cat = CATS[state.cat];
+  var box = $("#feature-list");
+  box.textContent = "";
+  cat.featureOrder.forEach(function(fid){
+    var node = $("#tpl-feature").content.cloneNode(true);
+    var cb = $("input", node);
+    cb.checked = !!state.features[fid];
+    $(".f-name", node).textContent = FEATURE_LABELS[fid];
+    $(".f-desc", node).textContent = FEATURE_DESCS[fid];
+    cb.addEventListener("change", function(){
+      state.features[fid] = cb.checked;
+      generate();
+    });
+    box.appendChild(node);
+  });
+  $("#cat-desc").textContent = cat.desc;
+}
+
+/* SECTION: generate */
+function generate(){
+  var cat = CATS[state.cat];
+  var rows = deepCopy(cat.ingredients);
+  var notes = [];
+  cat.featureOrder.forEach(function(fid){
+    if(state.features[fid] && cat.features[fid]){
+      var res = cat.features[fid](rows);
+      if(res.rows) rows = res.rows;
+      notes = notes.concat(res.notes);
+    }
+  });
+  if(cat.basis === "actual") normalizeArr(rows);
+  state.rows = rows;
+  state.notes = notes;
+  state.loadedName = "";
+  renderResult();
+}
+
+function renderResult(){
+  var cat = CATS[state.cat];
+  $("#result-title").textContent = cat.name + " · 参考配方";
+  $("#basis-badge").textContent = cat.basis === "baker" ? "烘焙百分比" : "实际百分比";
+  $("#result-source").textContent = cat.sourceNote;
+  $("#basis-note").textContent = cat.basisNote;
+  renderTable();
+  recalc();
+  renderNotes();
+  renderCompliance();
+  renderProcess();
+}
+
+/* SECTION: table */
+function renderTable(){
+  var body = $("#formula-body");
+  body.textContent = "";
+  state.rows.forEach(function(r, idx){
+    var node = $("#tpl-row").content.cloneNode(true);
+    var nameIn = $(".name-input", node);
+    var pctIn = $(".pct-input", node);
+    var roleIn = $(".role-input", node);
+    nameIn.value = r.name;
+    pctIn.value = r.pct;
+    roleIn.value = r.role;
+    nameIn.addEventListener("input", function(){ r.name = nameIn.value; renderCompliance(); });
+    roleIn.addEventListener("input", function(){ r.role = roleIn.value; });
+    pctIn.addEventListener("input", function(){
+      var v = parseFloat(pctIn.value);
+      r.pct = (isFinite(v) && v >= 0) ? v : 0;
+      recalc(); renderCompliance();
+    });
+    $(".del-btn", node).addEventListener("click", function(){
+      state.rows.splice(idx, 1);
+      renderTable(); recalc(); renderCompliance();
+    });
+    body.appendChild(node);
+  });
+}
+
+function gramsOf(r){
+  var sum = state.rows.reduce(function(s,x){ return s+x.pct; }, 0);
+  if(sum <= 0 || state.batch <= 0) return 0;
+  return state.batch * r.pct / sum;
+}
+
+function recalc(){
+  var sum = state.rows.reduce(function(s,x){ return s+x.pct; }, 0);
+  var trs = $("#formula-body").querySelectorAll("tr");
+  state.rows.forEach(function(r, i){
+    if(trs[i]) $(".grams", trs[i]).textContent = gramsOf(r).toFixed(1);
+  });
+  $("#sum-pct").textContent = r2(sum).toFixed(2);
+  $("#sum-grams").textContent = (state.batch > 0 ? state.batch : 0).toFixed(1);
+  var cat = CATS[state.cat];
+  var note;
+  if(cat.basis === "baker"){
+    note = "烘焙百分比合计通常 > 100%（面粉恒为 100%），属正常现象";
+  } else if(Math.abs(sum - 100) > 0.05){
+    note = "⚠️ 合计偏离 100%，可点击“归一化至 100%”";
+  } else {
+    note = "合计 = 100%，可直接按批量投料";
+  }
+  $("#sum-note").textContent = note;
+  $("#normalize-btn").style.display = cat.basis === "baker" ? "none" : "";
+}
+
+function normalizeRows(){
+  normalizeArr(state.rows);
+  renderTable(); recalc(); renderCompliance();
+}
+
+function addRow(){
+  state.rows.push({name:"新原料", pct:1, role:"请填写功能作用", tag:""});
+  renderTable(); recalc();
+  var trs = $("#formula-body").querySelectorAll("tr");
+  var last = trs[trs.length-1];
+  if(last) $(".name-input", last).focus();
+}
+
+/* SECTION: notes & compliance & process */
+function renderNotes(){
+  var ul = $("#feature-notes");
+  ul.textContent = "";
+  var notes = state.notes.slice();
+  if(state.loadedName) notes.unshift("已载入历史配方：" + state.loadedName + "（表格可继续编辑）。");
+  if(notes.length === 0) notes.push("未勾选目标特性，当前为该品类基础参考框架。");
+  notes.forEach(function(t){
+    var li = document.createElement("li");
+    li.textContent = t;
+    ul.appendChild(li);
+  });
+}
+
+function renderCompliance(){
+  var box = $("#compliance-box");
+  box.textContent = "";
+  var cat = CATS[state.cat];
+  var hits = [];
+  state.rows.forEach(function(r){
+    cat.compliance.forEach(function(c){
+      if(r.name.indexOf(c.match) !== -1) hits.push({row:r, c:c});
+    });
+  });
+  if(hits.length === 0){
+    var d = document.createElement("div");
+    d.className = "comp-card comp-info";
+    d.textContent = "当前配方未包含本工具已收录限量的防腐剂/甜味剂。增稠剂、膨松剂等请按 GB 2760-2024 对应食品类别核对（多数为按生产需要适量使用）。";
+    box.appendChild(d);
+    return;
+  }
+  hits.forEach(function(h){
+    var dose = state.batch > 0 ? gramsOf(h.row) / (state.batch/1000) : 0;
+    var card = $("#tpl-comp").content.cloneNode(true);
+    var el = $(".comp-card", card);
+    var txt = h.row.name + "：当前用量约 " + dose.toFixed(3) + " g/kg";
+    if(h.c.limit === null){
+      el.className = "comp-card comp-warn";
+      txt += "。" + h.c.statusText + "（" + h.c.basis + "）。";
+    } else {
+      var converted = h.c.factor ? dose * h.c.factor : dose;
+      if(h.c.factor) txt += "，折合" + h.c.basis.replace("以","").replace("计","") + "约 " + converted.toFixed(3) + " g/kg";
+      if(converted <= h.c.limit){
+        el.className = "comp-card comp-ok";
+        txt += " ≤ 参考限量 " + h.c.limit + " g/kg（" + h.c.basis + "，" + h.c.statusText + "）✓ 请以标准原文为准。";
+      } else {
+        el.className = "comp-card comp-bad";
+        txt += " ＞ 参考限量 " + h.c.limit + " g/kg（" + h.c.basis + "，" + h.c.statusText + "）✕ 超出参考限量，请下调用量并核对标准原文。";
+      }
+    }
+    el.textContent = txt;
+    box.appendChild(card);
+  });
+}
+
+function renderProcess(){
+  var ol = $("#process-list");
+  ol.textContent = "";
+  CATS[state.cat].process.forEach(function(p){
+    var node = $("#tpl-process").content.cloneNode(true);
+    $(".p-step", node).textContent = p.step;
+    $(".p-detail", node).textContent = p.detail;
+    ol.appendChild(node);
+  });
+}
+
+/* SECTION: export */
+function exportCSV(){
+  var cat = CATS[state.cat];
+  var feats = Object.keys(state.features).filter(function(k){ return state.features[k]; })
+    .map(function(k){ return FEATURE_LABELS[k]; }).join("、") || "无";
+  var lines = [];
+  lines.push(["食品配方生成器 · 参考配方（非验证生产配方）"]);
+  lines.push(["品类", cat.name]);
+  lines.push(["目标批量(g)", state.batch]);
+  lines.push(["百分比基准", cat.basisNote]);
+  lines.push(["目标特性", feats]);
+  lines.push([]);
+  lines.push(["原料","百分比(%)","克重(g)","功能作用"]);
+  state.rows.forEach(function(r){
+    lines.push([r.name, r.pct, gramsOf(r).toFixed(1), r.role]);
+  });
+  lines.push([]);
+  lines.push(["免责声明","本配方为行业典型参考框架；添加剂限量请以 GB 2760-2024 官方原文及现行有效版本为准；生产前请完成小试与合规审查。"]);
+  var csv = "\uFEFF" + lines.map(function(row){
+    return row.map(function(cell){
+      return "\"" + String(cell == null ? "" : cell).replace(/"/g, "\"\"") + "\"";
+    }).join(",");
+  }).join("\r\n");
+  var blob = new Blob([csv], {type:"text/csv;charset=utf-8"});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "食品配方-" + cat.short + "-" + state.batch + "g.csv";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+}
+
+/* SECTION: history */
+function loadHist(){
+  try { return JSON.parse(localStorage.getItem(HIST_KEY)) || []; }
+  catch(e){ return []; }
+}
+function saveHist(list){
+  try { localStorage.setItem(HIST_KEY, JSON.stringify(list)); } catch(e){}
+}
+function saveHistory(){
+  var cat = CATS[state.cat];
+  var feats = Object.keys(state.features).filter(function(k){ return state.features[k]; })
+    .map(function(k){ return FEATURE_LABELS[k]; }).join("、");
+  var name = cat.short + (feats ? " · " + feats : " · 基础") + " · " + state.batch + "g";
+  var list = loadHist();
+  list.unshift({
+    id: Date.now(), name: name, ts: new Date().toLocaleString("zh-CN"),
+    cat: state.cat, batch: state.batch, features: deepCopy(state.features),
+    rows: deepCopy(state.rows), notes: deepCopy(state.notes)
+  });
+  if(list.length > 20) list.length = 20;
+  saveHist(list);
+  renderHistory();
+}
+function renderHistory(){
+  var box = $("#hist-list");
+  box.textContent = "";
+  var list = loadHist();
+  if(list.length === 0){
+    var p = document.createElement("p");
+    p.className = "empty-tip";
+    p.textContent = "暂无保存记录。生成配方后点击“保存到历史”。";
+    box.appendChild(p);
+    return;
+  }
+  list.forEach(function(item){
+    var node = $("#tpl-hist").content.cloneNode(true);
+    $(".h-title", node).textContent = item.name;
+    $(".h-time", node).textContent = item.ts;
+    $(".h-load", node).addEventListener("click", function(){
+      state.cat = item.cat;
+      state.batch = item.batch;
+      state.features = deepCopy(item.features);
+      state.rows = deepCopy(item.rows);
+      state.notes = deepCopy(item.notes || []);
+      state.loadedName = item.name;
+      $("#cat-select").value = item.cat;
+      $("#batch-input").value = item.batch;
+      renderFeatures();
+      renderResult();
+      window.scrollTo({top:0, behavior:"smooth"});
+    });
+    $(".h-del", node).addEventListener("click", function(){
+      saveHist(loadHist().filter(function(x){ return x.id !== item.id; }));
+      renderHistory();
+    });
+    box.appendChild(node);
+  });
+}
+
+/* SECTION: checker */
+function initChecker(){
+  var subSel = $("#chk-sub");
+  var subs = [];
+  LIMITS.forEach(function(l){ if(subs.indexOf(l.sub) === -1) subs.push(l.sub); });
+  subs.forEach(function(s){ subSel.add(new Option(s, s)); });
+  function fillCats(){
+    var catSel = $("#chk-cat");
+    catSel.textContent = "";
+    LIMITS.forEach(function(l, i){
+      if(l.sub === subSel.value) catSel.add(new Option(l.cat, String(i)));
+    });
+  }
+  subSel.addEventListener("change", fillCats);
+  fillCats();
+  $("#chk-btn").addEventListener("click", function(){
+    var l = LIMITS[parseInt($("#chk-cat").value, 10)];
+    var box = $("#checker-result");
+    box.textContent = "";
+    var card = $("#tpl-comp").content.cloneNode(true);
+    var el = $(".comp-card", card);
+    var doseRaw = $("#chk-dose").value;
+    var dose = parseFloat(doseRaw);
+    var hasDose = doseRaw !== "" && isFinite(dose) && dose >= 0;
+    var txt = l.sub + " · " + l.cat + "：";
+    if(l.status === "gmp"){
+      el.className = "comp-card comp-info";
+      txt += "按生产需要适量使用（GMP）。" + l.note;
+    } else if(l.status === "removed"){
+      el.className = "comp-card comp-bad";
+      txt += l.note;
+    } else if(l.limit === null){
+      el.className = "comp-card comp-warn";
+      txt += l.note;
+    } else {
+      txt += "参考最大使用量 " + l.limit + " g/kg。" + l.note;
+      if(hasDose){
+        if(dose <= l.limit){
+          el.className = "comp-card comp-ok";
+          txt += " 当前输入 " + dose + " g/kg ≤ 限量 ✓（仍请以标准原文为准）。";
+        } else {
+          el.className = "comp-card comp-bad";
+          txt += " 当前输入 " + dose + " g/kg ＞ 限量 ✕ 超出参考限量，请下调并核对标准原文。";
+        }
+      } else {
+        el.className = "comp-card comp-info";
+      }
+    }
+    el.textContent = txt;
+    box.appendChild(card);
+  });
+}
+
+/* SECTION: init */
+function init(){
+  var sel = $("#cat-select");
+  Object.keys(CATS).forEach(function(id){ sel.add(new Option(CATS[id].name, id)); });
+  sel.value = state.cat;
+  sel.addEventListener("change", function(){
+    state.cat = sel.value;
+    state.features = {};
+    renderFeatures();
+    generate();
+  });
+  $("#batch-input").addEventListener("input", function(e){
+    var v = parseFloat(e.target.value);
+    state.batch = (isFinite(v) && v > 0) ? v : 0;
+    recalc(); renderCompliance();
+  });
+  $("#gen-btn").addEventListener("click", generate);
+  $("#normalize-btn").addEventListener("click", normalizeRows);
+  $("#add-row-btn").addEventListener("click", addRow);
+  $("#csv-btn").addEventListener("click", exportCSV);
+  $("#print-btn").addEventListener("click", function(){ window.print(); });
+  $("#save-btn").addEventListener("click", saveHistory);
+  var sl = $("#source-list");
+  SOURCES.forEach(function(s){
+    var li = document.createElement("li");
+    li.textContent = s;
+    sl.appendChild(li);
+  });
+  renderFeatures();
+  renderHistory();
+  initChecker();
+  generate();
+}
+init();
+</script>
+</body>
+</html>
